@@ -9,8 +9,9 @@ export async function authenticate(req, res, next) {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET)
-    const user = await User.findById(payload.sub).select('name email role createdAt')
+    const user = await User.findById(payload.sub).select('name email role createdAt +sessionVersion')
     if (!user) return res.status(401).json({ message: 'Your account is no longer available.' })
+    if ((payload.version || 0) !== (user.sessionVersion || 0)) return res.status(401).json({ message: 'Your session has expired. Please sign in again.' })
     req.user = user
     next()
   } catch {
@@ -30,7 +31,8 @@ export async function optionalAuthenticate(req, res, next) {
   if (token) {
     try {
       const payload = jwt.verify(token, process.env.JWT_SECRET)
-      req.user = await User.findById(payload.sub).select('name email role createdAt') || undefined
+      const user = await User.findById(payload.sub).select('name email role createdAt +sessionVersion')
+      req.user = user && (payload.version || 0) === (user.sessionVersion || 0) ? user : undefined
     } catch {
       req.user = undefined
     }

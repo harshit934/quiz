@@ -1771,6 +1771,10 @@ h3 { font-size: 18px; font-weight: 600; }
   color: #fff;
 }
 
+.recovery-wrap { max-width: 510px; }
+.auth-card.recovery-card { display: block; }
+.recovery-card .auth-form-panel { padding: 10px; }
+.recovery-success { margin: 20px 0; color: var(--ink); line-height: 1.6; }
 .auth-theme-toggle {
   position: absolute;
   z-index: 2;

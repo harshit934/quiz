@@ -5,6 +5,8 @@ import { randomBytes } from 'node:crypto'
 import { OAuth2Client } from 'google-auth-library'
 import User from '../models/User.js'
 import asyncHandler from '../middleware/asyncHandler.js'
+import rateLimit from 'express-rate-limit'
+import { recoveryMessage, requestPasswordRecovery, resetPassword } from '../passwordRecovery.js'
 
 const router = Router()
 const googleClient = new OAuth2Client()
@@ -27,7 +29,7 @@ function createToken(user) {
     error.status = 503
     throw error
   }
-  return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' })
+  return jwt.sign({ sub: user.id, version: user.sessionVersion || 0 }, process.env.JWT_SECRET, { expiresIn: '7d' })
 }
 
 function publicUser(user) {
@@ -47,11 +49,23 @@ router.post('/login', asyncHandler(async (req, res) => {
   const input = loginCredentialsSchema.parse(req.body)
   const identity = (input.identifier || input.email).toLowerCase()
   const lookup = identity.includes('@') ? { email: identity } : { username: identity }
-  const user = await User.findOne(lookup).select('+password')
+  const user = await User.findOne(lookup).select('+password +sessionVersion')
   if (!user || !(await user.comparePassword(input.password))) {
     return res.status(401).json({ message: 'Email, username, or password is incorrect.' })
   }
   res.json({ token: createToken(user), user: publicUser(user) })
+}))
+
+const recoveryLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many recovery requests. Please try again in 15 minutes.' } })
+router.post('/forgot-password', recoveryLimit, asyncHandler(async (req, res) => {
+  const { email } = z.object({ email: z.string().trim().email().max(254) }).parse(req.body)
+  await requestPasswordRecovery(User, email)
+  res.json({ message: recoveryMessage })
+}))
+router.post('/reset-password', recoveryLimit, asyncHandler(async (req, res) => {
+  const { token, password } = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/), password: z.string().min(8).max(100) }).parse(req.body)
+  await resetPassword(User, token, password)
+  res.json({ message: 'Your password has been reset. Please sign in with your new password.' })
 }))
 
 router.post('/google', asyncHandler(async (req, res) => {
@@ -78,9 +92,9 @@ router.post('/google', asyncHandler(async (req, res) => {
   }
 
   const email = profile.email.toLowerCase()
-  let user = await User.findOne({ googleId: profile.sub })
+  let user = await User.findOne({ googleId: profile.sub }).select('+sessionVersion')
   if (!user) {
-    user = await User.findOne({ email })
+    user = await User.findOne({ email }).select('+sessionVersion')
     if (user) {
       user.googleId = profile.sub
       await user.save()

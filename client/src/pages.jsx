@@ -545,6 +545,7 @@ export function AuthPage({
               {error && <p className="form-error" role="alert">{error}</p>}
               <button className="button button-primary auth-submit" type="submit" disabled={loading}>{loading ? <span className="button-spinner" /> : register ? 'Create account' : 'Sign in'} <ArrowRight size={16} /></button>
             </form>
+            {!register && <p className="auth-switch"><button type="button" onClick={() => onModeChange('#forgot-password')}>Forgot password?</button></p>}
             {<>
               <div className="auth-divider"><span>or</span></div>
               {googleClientId

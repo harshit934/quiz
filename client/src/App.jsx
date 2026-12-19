@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 
 import Navbar from './components/Navbar.jsx'
+import PasswordRecoveryPage from './PasswordRecoveryPage.jsx'
 import AdminQuestionsPage from './AdminQuestionsPage.jsx'
 import AdminExamsPage from './AdminExamsPage.jsx'
 import ExamsPage from './ExamsPage.jsx'
@@ -1331,13 +1332,19 @@ export default function App() {
   if (
     !catalogReady &&
     routeName !== 'quiz' &&
-    routeName !== 'result'
+    routeName !== 'result' &&
+    routeName !== 'forgot-password' &&
+    routeName !== 'reset-password'
   ) {
     content = (
       <main className="page-width page-main">
         <LoadingState />
       </main>
     )
+  } else if (
+    routeName === 'forgot-password' || routeName === 'reset-password'
+  ) {
+    content = <PasswordRecoveryPage key={route} token={routeName === 'reset-password' ? routeId || '' : undefined} theme={theme} onToggleTheme={toggleTheme} onLogin={() => navigate('#login')} onPasswordReset={() => { clearToken(); localStorage.removeItem('quizly-user'); setUser(null); setAdminVerified(false); setDashboard(null) }} />
   } else if (
     routeName === 'login' ||
     routeName === 'register'
@@ -1634,6 +1641,8 @@ export default function App() {
   }
 
   const immersive =
+    routeName === 'forgot-password' ||
+    routeName === 'reset-password' ||
     routeName === 'quiz' ||
     routeName === 'login' ||
     routeName === 'register'

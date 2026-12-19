@@ -109,6 +109,10 @@ test('JWT login roles control access to admin APIs', async () => {
     assert.equal(adminData.user.role, 'admin')
     assert.equal('password' in adminData.user, false)
     assert.equal(jwt.verify(adminData.token, secret).sub, identities['admin@example.test'].id)
+    identities['admin@example.test'].sessionVersion = 1
+    const revokedSession = await fetch(`${baseUrl}/admin/stats`, { headers: { authorization: `Bearer ${adminData.token}` } })
+    assert.equal(revokedSession.status, 401)
+    identities['admin@example.test'].sessionVersion = 0
 
     const unauthenticated = await fetch(`${baseUrl}/admin/stats`)
     assert.equal(unauthenticated.status, 401)
