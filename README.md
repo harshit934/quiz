@@ -2,7 +2,7 @@
 
 ## Password recovery
 
-The login screen includes Forgot password. Configure `RESEND_API_KEY` and `EMAIL_FROM` (a sender on your verified Resend domain) in the API environment. Set `FRONTEND_URL` to the public frontend origin; it defaults to the first `CLIENT_URL` entry. Never put the API key in client environment variables. The API returns an explicit setup error when email delivery is not configured.
+The login screen includes Forgot password. Configure `RESEND_API_KEY` and `EMAIL_FROM` (a sender on your verified Resend domain) in the API environment. Set `FRONTEND_URL=https://quizly-frontend.onrender.com` for the current Render frontend; if omitted, it defaults to the first `CLIENT_URL` entry. See `server/password-recovery.env.example` for non-secret placeholders. Never put the API key in client environment variables. The API returns an explicit setup error when email delivery is not configured; normal login and database routes remain available.
 
 Reset links expire after 15 minutes, are stored only as hashes, and can be used once. Resetting a password revokes existing account sessions. Requests do not disclose whether an email belongs to an account. Google sign-in remains available. Run `node --test server/src/passwordRecovery.test.js server/src/routes/auth.test.js` to verify the recovery logic.
 
