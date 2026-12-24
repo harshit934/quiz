@@ -6,6 +6,8 @@ The login screen includes Forgot password. Configure `RESEND_API_KEY` and `EMAIL
 
 Reset links expire after 15 minutes, are stored only as hashes, and can be used once. Resetting a password revokes existing account sessions. Requests do not disclose whether an email belongs to an account. Google sign-in remains available. Run `node --test server/src/passwordRecovery.test.js server/src/routes/auth.test.js` to verify the recovery logic.
 
+To recover the existing administrator through a backup inbox, set `ADMIN_RECOVERY_EMAIL` on the API service alongside `ADMIN_USERNAME`. Enter the administrator's **username** on Forgot Password. Entering a normal user's email still recovers that user's own account, even if it matches the administrator's backup inbox. Adding the backup does not change either account's role, login username, or current password. When using Resend's `onboarding@resend.dev` test sender, the backup inbox must be the email of the Resend account owner.
+
 A React quiz experience backed by an Express API and MongoDB. The original single-page quiz remains in `quiz.html`; the new application lives in `client/` and `server/`.
 
 ## Run locally

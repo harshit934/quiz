@@ -19,7 +19,7 @@ export default function PasswordRecoveryPage({ token, theme, onToggleTheme, onLo
     try {
       const result = await request(`/auth/${reset ? 'reset-password' : 'forgot-password'}`, {
         method: 'POST', timeoutMs: 20000,
-        body: JSON.stringify(reset ? { token, password } : { email: email.trim() }),
+        body: JSON.stringify(reset ? { token, password } : { identifier: email.trim() }),
       })
       if (reset) {
         onPasswordReset()
@@ -39,16 +39,16 @@ export default function PasswordRecoveryPage({ token, theme, onToggleTheme, onLo
         <div className="auth-form-panel">
           <p className="eyebrow">Account recovery</p>
           <h1>{reset ? 'Choose a new password' : 'Forgot your password?'}</h1>
-          <p className="muted">{reset ? 'Use at least 8 characters. Reset links expire after 15 minutes.' : 'Enter your account email and we’ll send you a link to reset your password.'}</p>
+          <p className="muted">{reset ? 'Use at least 8 characters. Reset links expire after 15 minutes.' : 'Enter your email or username. We’ll send a reset link to that account’s recovery email.'}</p>
           {message ? <><p className="recovery-success" role="status">{message}</p><button className="button button-primary auth-submit" onClick={onLogin}>Back to login</button></> : <form className="auth-form" onSubmit={submit}>
             {reset ? <>
               <label className="field-label">New password<input type="password" autoComplete="new-password" minLength={8} maxLength={100} required value={password} onChange={event => setPassword(event.target.value)} /></label>
               <label className="field-label">Confirm new password<input type="password" autoComplete="new-password" minLength={8} maxLength={100} required value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label>
-            </> : <label className="field-label">Email address<input type="email" autoComplete="email" maxLength={254} required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" /></label>}
+            </> : <label className="field-label">Email or username<input type="text" autoComplete="username" minLength={3} maxLength={254} required value={email} onChange={event => setEmail(event.target.value)} placeholder="Email address or username" /></label>}
             {error && <p className="form-error" role="alert">{error}</p>}
             <button type="submit" className="button button-primary auth-submit" disabled={busy}>{busy ? 'Please wait…' : reset ? 'Reset password' : 'Send reset link'}</button>
           </form>}
-          {!reset && <p className="auth-note">Signed up with Google? You can still use Continue with Google on the login page.</p>}
+          {!reset && <><p className="auth-note">Recovering an administrator account? Enter its username, such as admin, to use its configured backup email.</p><p className="auth-note">Signed up with Google? You can still use Continue with Google on the login page.</p></>}
         </div>
       </section>
     </div>

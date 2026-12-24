@@ -58,8 +58,13 @@ router.post('/login', asyncHandler(async (req, res) => {
 
 const recoveryLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many recovery requests. Please try again in 15 minutes.' } })
 router.post('/forgot-password', recoveryLimit, asyncHandler(async (req, res) => {
-  const { email } = z.object({ email: z.string().trim().email().max(254) }).parse(req.body)
-  await requestPasswordRecovery(User, email)
+  const emailInput = z.string().trim().email().max(254)
+  const usernameInput = z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9._-]+$/)
+  const input = z.object({
+    identifier: z.union([emailInput, usernameInput]).optional(),
+    email: emailInput.optional(),
+  }).refine(value => value.identifier || value.email).parse(req.body)
+  await requestPasswordRecovery(User, input.identifier || input.email)
   res.json({ message: recoveryMessage })
 }))
 router.post('/reset-password', recoveryLimit, asyncHandler(async (req, res) => {

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 
-export const recoveryMessage = 'If an account uses that email, a password reset link will arrive shortly. You can also sign in with Google.'
+export const recoveryMessage = 'If that account exists, a password reset link will arrive at its recovery email shortly. You can also sign in with Google.'
 const digest = token => createHash('sha256').update(token).digest('hex')
 
 export function recoveryConfiguration() {
@@ -16,17 +16,26 @@ export function recoveryConfiguration() {
   return url
 }
 
-export async function requestPasswordRecovery(User, email, sendEmail = sendResetEmail) {
+export async function requestPasswordRecovery(User, identifier, sendEmail = sendResetEmail) {
   const url = recoveryConfiguration()
-  const user = await User.findOne({ email: email.toLowerCase() })
+  const identity = identifier.trim().toLowerCase()
+  const user = await User.findOne(identity.includes('@') ? { email: identity } : { username: identity })
   if (!user) return
+  // The server owner configures a backup only for the provisioned admin account.
+  // Looking up a normal Gmail account must never recover a different account.
+  const configuredAdmin = process.env.ADMIN_USERNAME?.trim().toLowerCase()
+  const adminBackup = user.role === 'admin' && user.username === configuredAdmin
+    ? process.env.ADMIN_RECOVERY_EMAIL?.trim().toLowerCase()
+    : undefined
+  const recipient = adminBackup || user.email || (identity.includes('@') ? identity : '')
+  if (!recipient) return
   const token = randomBytes(32).toString('hex')
   const tokenHash = digest(token)
   const expires = new Date(Date.now() + 15 * 60 * 1000)
   await User.updateOne({ _id: user._id }, { $set: { passwordResetHash: tokenHash, passwordResetExpires: expires } })
   url.hash = `reset-password/${token}`
   try {
-    await sendEmail(email.toLowerCase(), url.href)
+    await sendEmail(recipient, url.href)
   } catch {
     await User.updateOne({ _id: user._id, passwordResetHash: tokenHash }, { $unset: { passwordResetHash: 1, passwordResetExpires: 1 } })
     // Never disclose whether an email address belongs to an account.

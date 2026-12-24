@@ -41,5 +41,7 @@ services:
         sync: false
       - key: ADMIN_USERNAME
         sync: false
+      - key: ADMIN_RECOVERY_EMAIL
+        sync: false
       - key: ADMIN_PASSWORD
         sync: false

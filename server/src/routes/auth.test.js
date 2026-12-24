@@ -20,6 +20,8 @@ test('recovery validates input and reports missing mail configuration without ac
     const unavailable = await post('/forgot-password', { email: 'test@example.com' })
     assert.equal(unavailable.status, 503)
     assert.match((await unavailable.json()).message, /not available yet/)
+    assert.equal((await post('/forgot-password', { identifier: 'admin' })).status, 503)
+    assert.equal((await post('/forgot-password', { identifier: 'not an account!' })).status, 400)
     assert.equal((await post('/reset-password', { token: 'invalid', password: 'new-password' })).status, 400)
   } finally {
     server.closeAllConnections()
